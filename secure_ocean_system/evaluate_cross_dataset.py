@@ -3,13 +3,15 @@ from pathlib import Path
 import subprocess
 import sys
 
+from secure_ocean_system.config import TrainConfig
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Cross-dataset evaluation runner")
     parser.add_argument("--data-roots", nargs="+", required=True, help="List of processed dataset roots")
     parser.add_argument("--checkpoint", required=False, default=None)
     parser.add_argument("--split", default="test", choices=["train", "val", "test"])
-    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--device", default=TrainConfig.device)
     parser.add_argument("--report-dir", default="reports/cross_dataset")
     parser.add_argument("--wrong-key", action="store_true")
 

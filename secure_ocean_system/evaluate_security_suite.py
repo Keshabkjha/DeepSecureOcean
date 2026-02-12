@@ -10,7 +10,7 @@ import torch
 from PIL import Image
 from torch.utils.data import DataLoader
 
-from secure_ocean_system.config import AttackConfig, ModelConfig, TrainConfig
+from secure_ocean_system.config import AttackConfig, ModelConfig, TrainConfig, resolve_device
 from secure_ocean_system.data_loader.datasets import PairedImageFolderDataset
 from secure_ocean_system.evaluation.metrics import ber, entropy, npcr, psnr, ssim, uaci
 from secure_ocean_system.evaluation.nist_tests import nist_summary
@@ -68,7 +68,7 @@ def summarize(metrics: Dict[str, List[float]]) -> Dict[str, float]:
 
 def main() -> None:
     args = parse_args()
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     torch.manual_seed(args.seed)
 
     cfg = ModelConfig()

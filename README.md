@@ -2,52 +2,265 @@
 
 End-to-end deep learning framework for secure underwater image transmission with channel-aware training and key-based latent encryption.
 
-## What’s included
+## What is included
 - Secure convolutional autoencoder
 - Key-based latent encryption/decryption
 - Underwater channel simulator (noise, blur, attenuation, packet loss)
 - Sender/receiver pipeline emulation
 - Training + evaluation hooks
 
-## Quick start
-1. Create a Python environment (3.9+ recommended).
-2. Install dependencies from requirements.txt.
-3. Prepare datasets (UIEB/EUVP/RUIE) as image folders.
-4. Train:
-   - Run secure_ocean_system/train.py with --data-root.
-5. Simulate:
-   - Run secure_ocean_system/simulate.py with --image.
-6. Evaluate attacks:
-   - Run secure_ocean_system/evaluate_attack_robustness.py
-7. Run security suite (metrics + NIST-style + throughput):
-   - Run secure_ocean_system/evaluate_security_suite.py
-8. Run ablations:
-   - Run secure_ocean_system/evaluate_ablation_runner.py
-9. Cross-dataset evaluation:
-   - Run secure_ocean_system/evaluate_cross_dataset.py --data-roots <UIEB_ROOT> <EUVP_ROOT> <RUIE_ROOT>
-10. Export/quantize:
-   - Run secure_ocean_system/export_onnx.py
-   - Run secure_ocean_system/quantize_onnx.py --input exports/onnx/encoder.onnx --output exports/onnx/encoder.int8.onnx
-11. Multi-attack evaluation:
-   - Run secure_ocean_system/evaluate_multi_attack.py --wrong-key
-12. LaTeX tables:
-   - Run secure_ocean_system/report_tables.py --csv reports/security.csv --output reports/security.tex
-13. Baselines:
-   - Plain AE: secure_ocean_system/train_baseline.py
-   - AES+CNN: secure_ocean_system/train_aes_cnn_baseline.py (requires pycryptodome)
+## Device selection
+- Default `--device auto` chooses `cuda` if available, otherwise `mps`, then `cpu`.
+- For Apple Silicon, use `--device mps`.
+- For NVIDIA GPUs, use `--device cuda`.
+- For maximum determinism, use `--device cpu` and a fixed seed.
+- Add `--no-mixed-precision` to disable AMP explicitly.
+
+## Dataset layout
+Processed datasets must look like this:
+```
+<DATA_ROOT>/
+   train/
+      raw/
+      ref/
+   val/
+      raw/
+      ref/
+   test/
+      raw/
+      ref/
+```
+
+## Step 0: Prepare your dataset
+### Option A: Use the built-in UIEB preprocessing
+The script expects UIEB data here:
+```
+secure_ocean_system/data/raw/UIEB/
+   input/        (or raw/)
+   reference/
+```
+Run:
+```bash
+python preprocess_pairs.py
+```
+Outputs:
+- secure_ocean_system/data/processed/train/raw
+- secure_ocean_system/data/processed/train/ref
+- secure_ocean_system/data/processed/val/raw
+- secure_ocean_system/data/processed/val/ref
+- secure_ocean_system/data/processed/test/raw
+- secure_ocean_system/data/processed/test/ref
+
+### Why processed is smaller than raw
+The preprocessing step resizes and normalizes the images before saving, which reduces storage even though the dataset is split into train/val/test.
+
+What happens in preprocessing:
+- Images are resized to 256x256 pixels (see [preprocess_pairs.py](preprocess_pairs.py)).
+- Images are saved as 8-bit RGB after normalization (float32 in memory, uint8 on disk).
+- Any extra metadata from the original files is dropped.
+- Augmentation is applied on the fly but does not create extra files.
+
+Example size comparison from this workspace (UIEB):
+- Raw: 1,487,774,149 bytes (~1.39 GiB)
+- Processed: 234,512,978 bytes (~0.22 GiB)
+
+Your numbers may vary depending on the source resolution and format.
+
+### Option B: Prepare your own dataset
+Create the processed folder structure shown above, ensuring raw and ref images have identical file names in each split.
+
+## Step 1: Choose your config
+- config.yaml: CPU-friendly defaults, smaller batch size.
+- configs/gpu_tuned.yaml: faster training defaults (auto device, larger batch size).
+You can override any config value with CLI flags.
+
+## Step 2: Install dependencies
+### macOS (Apple Silicon, M4)
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install torch torchvision
+python -m pip install -r requirements.txt
+```
+
+### Linux
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### Windows (PowerShell)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+## Step 3: Train the model
+### macOS (Apple Silicon, M4)
+```bash
+python -m secure_ocean_system.train \
+   --config configs/gpu_tuned.yaml \
+   --data-root secure_ocean_system/data/processed \
+   --device mps
+```
+
+### Linux (CUDA or CPU)
+```bash
+python -m secure_ocean_system.train \
+   --config configs/gpu_tuned.yaml \
+   --data-root secure_ocean_system/data/processed \
+   --device auto
+```
+To force CUDA:
+```bash
+python -m secure_ocean_system.train \
+   --config configs/gpu_tuned.yaml \
+   --data-root secure_ocean_system/data/processed \
+   --device cuda
+```
+
+### Windows (PowerShell, CUDA or CPU)
+```powershell
+python -m secure_ocean_system.train `
+   --config configs/gpu_tuned.yaml `
+   --data-root secure_ocean_system/data/processed `
+   --device auto
+```
+To force CUDA:
+```powershell
+python -m secure_ocean_system.train `
+   --config configs/gpu_tuned.yaml `
+   --data-root secure_ocean_system/data/processed `
+   --device cuda
+```
+
+Outputs:
+- checkpoints/secure_autoencoder.pt
+- reports/training_log.json
+- reports/training_curves.png
+
+## Step 4: Evaluate security suite (primary metrics)
+```bash
+python -m secure_ocean_system.evaluate_security_suite \
+   --data-root secure_ocean_system/data/processed \
+   --split test \
+   --device auto \
+   --checkpoint checkpoints/secure_autoencoder.pt \
+   --wrong-key \
+   --report-json reports/security.json \
+   --report-csv reports/security.csv
+```
+Outputs:
+- reports/security.json
+- reports/security.csv
+
+## Step 5: Run all metrics and checks (full audit)
+This verifies dataset integrity, runs evaluations, and validates metrics.
+Prerequisite: checkpoints/secure_autoencoder.pt exists.
+- macOS/Linux: `bash run_full_audit.sh`
+- Windows cmd: `run_full_audit.bat`
+- Windows PowerShell: `./run_full_audit.ps1`
+Outputs:
+- audit_report.txt
+- reports/security.json
+- reports/security.csv
+- reports/security_bench.json
+
+## Additional evaluation runs
+### Attack robustness
+```bash
+python -m secure_ocean_system.evaluate_attack_robustness \
+   --data-root secure_ocean_system/data/processed \
+   --split test \
+   --device auto \
+   --checkpoint checkpoints/secure_autoencoder.pt
+```
+
+### Multi-attack sweep
+```bash
+python -m secure_ocean_system.evaluate_multi_attack \
+   --data-root secure_ocean_system/data/processed \
+   --split test \
+   --device auto \
+   --checkpoint checkpoints/secure_autoencoder.pt \
+   --wrong-key
+```
+
+### Ablations
+```bash
+python -m secure_ocean_system.evaluate_ablation_runner \
+   --data-root secure_ocean_system/data/processed \
+   --device auto \
+   --checkpoint checkpoints/secure_autoencoder.pt
+```
+
+### Cross-dataset evaluation
+```bash
+python -m secure_ocean_system.evaluate_cross_dataset \
+   --data-roots <UIEB_ROOT> <EUVP_ROOT> <RUIE_ROOT> \
+   --split test \
+   --device auto \
+   --checkpoint checkpoints/secure_autoencoder.pt \
+   --wrong-key
+```
+
+### Simulation (single image)
+```bash
+python -m secure_ocean_system.simulate \
+   --image path/to/image.jpg \
+   --checkpoint checkpoints/secure_autoencoder.pt \
+   --device auto \
+   --output outputs/recon.png
+```
+
+### Export and quantize (optional)
+```bash
+python -m secure_ocean_system.export_onnx \
+   --checkpoint checkpoints/secure_autoencoder.pt \
+   --output-dir exports/onnx \
+   --device cpu
+
+python -m secure_ocean_system.quantize_onnx \
+   --input exports/onnx/encoder.onnx \
+   --output exports/onnx/encoder.int8.onnx
+
+python -m secure_ocean_system.quantize_onnx \
+   --input exports/onnx/decoder.onnx \
+   --output exports/onnx/decoder.int8.onnx
+```
+
+### Baselines
+```bash
+python -m secure_ocean_system.train_baseline --data-root secure_ocean_system/data/processed --device auto
+python -m secure_ocean_system.train_aes_cnn_baseline --data-root secure_ocean_system/data/processed --device auto
+```
+Note: AES+CNN baseline requires `pycryptodome`.
+
+### Tables (LaTeX)
+```bash
+python -m secure_ocean_system.report_tables \
+   --csv reports/security.csv \
+   --output reports/security.tex
+```
 
 ## Project layout
 - secure_ocean_system/
-  - data_loader/
-  - encoder/
-  - decoder/
-  - security/
-  - channel/
-  - network/
-  - evaluation/
-  - interface/
- - docs/hardware_deployment.md
+   - data_loader/
+   - encoder/
+   - decoder/
+   - security/
+   - channel/
+   - network/
+   - evaluation/
+   - interface/
+- docs/hardware_deployment.md
 
 ## Notes
 - This is a software-defined prototype meant for future hardware integration.
 - Modules are intentionally compact and easy to extend.
+

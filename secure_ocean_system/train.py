@@ -8,7 +8,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from secure_ocean_system.config import AdversarialConfig, AttackConfig, ChannelConfig, ModelConfig, TrainConfig
+from secure_ocean_system.config import AdversarialConfig, AttackConfig, ChannelConfig, ModelConfig, TrainConfig, resolve_device
 from secure_ocean_system.data_loader.datasets import PairedImageFolderDataset
 from secure_ocean_system.losses import PerceptualLoss, correlation_loss, entropy_loss, histogram_flatten_loss, ssim_torch
 from secure_ocean_system.network.secure_autoencoder import SecureAutoencoder
@@ -35,6 +35,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--early-stop-min-delta", type=float, default=1e-3)
     parser.add_argument("--clip-grad", type=float, default=1.0)
     parser.add_argument("--mixed-precision", action="store_true", default=True)
+    parser.add_argument("--no-mixed-precision", action="store_true", help="Disable mixed precision")
     parser.add_argument("--loss-alpha", type=float, default=1.0)
     parser.add_argument("--loss-beta", type=float, default=0.5)
     parser.add_argument("--loss-gamma", type=float, default=0.1)
@@ -146,7 +147,9 @@ def main() -> None:
         args.enable_attacks = False
     if args.disable_adversarial:
         args.enable_adversarial = False
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    if args.no_mixed_precision:
+        args.mixed_precision = False
+    device = resolve_device(args.device)
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)

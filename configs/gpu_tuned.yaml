@@ -1,0 +1,49 @@
+project:
+  name: secure-ocean-system-gpu-tuned
+  seed: 42
+
+model:
+  image_size: 256
+  base_channels: 32
+  bottleneck_channels: 128
+  skip_channels: [16, 16, 16]
+  key_size_bits: 256
+  key_embed_dim: 256
+
+train:
+  epochs: 600
+  batch_size: 16
+  learning_rate: 0.0001
+  device: auto
+  early_stop_patience: 50
+  early_stop_min_delta: 0.0005
+  clip_grad: 1.0
+  mixed_precision: true
+  loss_alpha: 1.0
+  loss_beta: 0.5
+  loss_gamma: 0.1
+  wrong_key_weight: 0.2
+  entropy_weight: 0.02
+  hist_weight: 0.02
+  corr_weight: 0.02
+  key_rotate_steps: 250
+  noise_start: 0.002
+  noise_end: 0.01
+  noise_warmup_epochs: 100
+  scheduler: cosine
+  enable_attacks: true
+  enable_adversarial: true
+  redundancy_factor: 2
+
+security:
+  use_chaos: true
+  use_attention: true
+  use_channel_perm: true
+  use_spatial_perm: true
+  no_channel: false
+
+paths:
+  data_root: secure_ocean_system/data/processed
+  save_path: checkpoints/secure_autoencoder.pt
+  plot_path: reports/training_curves.png
+  log_path: reports/training_log.json

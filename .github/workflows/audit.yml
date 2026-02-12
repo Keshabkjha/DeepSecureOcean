@@ -1,0 +1,50 @@
+name: Secure Ocean Project Audit
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  full-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+      with:
+        lfs: true   # Important for large files
+
+    - name: Set Up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.9"
+
+    - name: Install System Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ffmpeg libsm6 libxext6
+
+    - name: Install Python Dependencies
+      run: |
+        pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Install Git LFS
+      run: |
+        git lfs install
+        git lfs pull
+
+    - name: Make Audit Script Executable
+      run: |
+        chmod +x run_full_audit.sh
+
+    - name: Run Full Project Audit
+      run: |
+        ./run_full_audit.sh
+
+    - name: Upload Audit Report
+      uses: actions/upload-artifact@v4
+      with:
+        name: audit-report
+        path: audit_report.txt

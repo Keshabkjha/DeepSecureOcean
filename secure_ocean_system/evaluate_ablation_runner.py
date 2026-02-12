@@ -4,12 +4,14 @@ from pathlib import Path
 import subprocess
 import sys
 
+from secure_ocean_system.config import TrainConfig
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run ablation suite")
     parser.add_argument("--checkpoint", required=False, default=None)
     parser.add_argument("--data-root", default="secure_ocean_system/data/processed")
-    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--device", default=TrainConfig.device)
     parser.add_argument("--report-dir", default="reports")
     return parser.parse_args()
 

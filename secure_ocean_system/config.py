@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Tuple
 
+import torch
+
 
 @dataclass
 class ModelConfig:
@@ -32,9 +34,25 @@ class TrainConfig:
     batch_size: int = 16
     epochs: int = 300
     learning_rate: float = 1e-4
-    device: str = "cuda"
+    device: str = "auto"
     seed: int = 42
     num_workers: int = 2
+
+
+def resolve_device(requested: str) -> torch.device:
+    if not requested or requested == "auto":
+        if torch.cuda.is_available():
+            return torch.device("cuda")
+        if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            return torch.device("mps")
+        return torch.device("cpu")
+    if requested.startswith("cuda"):
+        return torch.device(requested if torch.cuda.is_available() else "cpu")
+    if requested == "mps":
+        if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            return torch.device("mps")
+        return torch.device("cpu")
+    return torch.device(requested)
 
 
 @dataclass

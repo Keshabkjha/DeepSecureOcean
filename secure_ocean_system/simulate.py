@@ -6,7 +6,7 @@ import torch
 from PIL import Image
 from torchvision import transforms
 
-from secure_ocean_system.config import ModelConfig
+from secure_ocean_system.config import ModelConfig, TrainConfig, resolve_device
 from secure_ocean_system.decoder.model import SecureDecoder
 from secure_ocean_system.network.secure_autoencoder import SecureAutoencoder
 from secure_ocean_system.evaluation.metrics import psnr, ssim
@@ -16,14 +16,14 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Simulate secure underwater transmission")
     parser.add_argument("--image", required=True, help="Path to image file")
     parser.add_argument("--checkpoint", required=False, default=None, help="Path to model checkpoint")
-    parser.add_argument("--device", type=str, default="cuda")
+    parser.add_argument("--device", type=str, default=TrainConfig.device)
     parser.add_argument("--output", type=str, default="output.png")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
 
     cfg = ModelConfig()
     transform = transforms.Compose([

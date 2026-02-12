@@ -8,7 +8,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from secure_ocean_system.config import ModelConfig, TrainConfig
+from secure_ocean_system.config import ModelConfig, TrainConfig, resolve_device
 from secure_ocean_system.data_loader.datasets import PairedImageFolderDataset
 from secure_ocean_system.losses import PerceptualLoss, ssim_torch
 from secure_ocean_system.network.baselines import PlainAutoencoder
@@ -38,7 +38,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
