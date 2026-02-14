@@ -202,8 +202,7 @@ python -m secure_ocean_system.evaluate_ablation_runner \
 ### Cross-dataset evaluation
 ```bash
 python -m secure_ocean_system.evaluate_cross_dataset \
-   --data-roots <UIEB_ROOT> <EUVP_ROOT> <RUIE_ROOT> \
-   --split test \
+   --data-roots secure_ocean_system/data/processed \
    --device auto \
    --checkpoint checkpoints/secure_autoencoder.pt \
    --wrong-key
@@ -212,10 +211,10 @@ python -m secure_ocean_system.evaluate_cross_dataset \
 ### Simulation (single image)
 ```bash
 python -m secure_ocean_system.simulate \
-   --image path/to/image.jpg \
-   --checkpoint checkpoints/secure_autoencoder.pt \
-   --device auto \
-   --output outputs/recon.png
+  --image "secure_ocean_system\data\raw\UIEB\input\2_img_.png" \
+  --checkpoint checkpoints/secure_autoencoder.pt \
+  --device auto \
+  --output outputs/recon.png
 ```
 
 ### Export and quantize (optional)
@@ -236,6 +235,8 @@ python -m secure_ocean_system.quantize_onnx \
 
 ### Baselines
 ```bash
+
+python -m pip install pycryptodome
 python -m secure_ocean_system.train_baseline --data-root secure_ocean_system/data/processed --device auto
 python -m secure_ocean_system.train_aes_cnn_baseline --data-root secure_ocean_system/data/processed --device auto
 ```
