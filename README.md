@@ -1,6 +1,22 @@
-# Secure Ocean System
+# DeepSeaShield: A Secure End-to-End Framework for Underwater Image Transmission
 
 End-to-end deep learning framework for secure underwater image transmission with channel-aware training and key-based latent encryption.
+
+## Project description
+DeepSeaShield trains a secure convolutional autoencoder that compresses underwater images into a latent representation, encrypts that latent with a learned key embedding, and reconstructs the image at the receiver side. A physics-inspired underwater channel simulator injects blur, noise, attenuation, and packet loss during training so the model learns to be robust to realistic underwater impairments. The project includes sender/receiver pipeline emulation, security evaluation under correct/wrong keys, and report generation for reproducible auditing.
+
+Key components:
+- Secure autoencoder with key-conditional latent protection
+- Channel-aware training with underwater degradations
+- Sender/receiver packetization and buffering
+- Security suite evaluation and attack robustness checks
+- Export and quantization utilities for deployment experiments
+
+Typical flow:
+1. Preprocess paired underwater images into train/val/test splits.
+2. Train the secure autoencoder with channel perturbations.
+3. Evaluate reconstruction quality and security metrics under correct and wrong keys.
+4. Generate reports and optional ONNX exports for deployment testing.
 
 ## What is included
 - Secure convolutional autoencoder
